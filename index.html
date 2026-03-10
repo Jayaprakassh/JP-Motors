@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VeloForge — Bike Service & Maintenance</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0a0a;
+    --white: #f5f2ec;
+    --orange: #ff5722;
+    --orange-dim: #c13d12;
+    --steel: #2a2a2a;
+    --mid: #555;
+    --light: #888;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--black);
+    color: var(--white);
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* CUSTOM CURSOR */
+  .cursor {
+    width: 12px; height: 12px;
+    background: var(--orange);
+    border-radius: 50%;
+    position: fixed; top: 0; left: 0;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s, width 0.2s, height 0.2s, background 0.2s;
+    mix-blend-mode: normal;
+  }
+  .cursor.expand { width: 40px; height: 40px; background: rgba(255,87,34,0.3); border: 1px solid var(--orange); }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 1000; opacity: 0.35;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; width: 100%; z-index: 500;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.5rem 4rem;
+    background: linear-gradient(to bottom, rgba(10,10,10,0.95), transparent);
+    backdrop-filter: blur(2px);
+  }
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem; letter-spacing: 0.1em;
+    color: var(--white);
+    text-decoration: none;
+  }
+  .nav-logo span { color: var(--orange); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a {
+    color: var(--light); text-decoration: none;
+    font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--orange); }
+  .nav-cta {
+    background: var(--orange); color: var(--white);
+    border: none; padding: 0.6rem 1.6rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase;
+    cursor: none; text-decoration: none;
+    transition: background 0.2s, transform 0.2s;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  }
+  .nav-cta:hover { background: var(--orange-dim); transform: translateY(-1px); }
+
+  /* HERO */
+  #hero {
+    min-height: 100vh;
+    display: grid; grid-template-columns: 1fr 1fr;
+    align-items: center;
+    padding: 0 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 80% at 70% 50%, rgba(255,87,34,0.07) 0%, transparent 70%),
+      repeating-linear-gradient(0deg, transparent, transparent 79px, rgba(255,255,255,0.015) 80px),
+      repeating-linear-gradient(90deg, transparent, transparent 79px, rgba(255,255,255,0.015) 80px);
+  }
+  .hero-left { position: relative; z-index: 2; }
+  .hero-badge {
+    display: inline-block;
+    font-size: 0.72rem; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--orange); border: 1px solid rgba(255,87,34,0.4);
+    padding: 0.35rem 1rem; margin-bottom: 2rem;
+    animation: fadeUp 0.6s ease both;
+  }
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(4rem, 8vw, 8rem);
+    line-height: 0.95;
+    letter-spacing: 0.02em;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+  .hero-title span { color: var(--orange); display: block; }
+  .hero-sub {
+    margin-top: 1.5rem;
+    font-size: 1rem; font-weight: 300; color: var(--light);
+    max-width: 380px; line-height: 1.7;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+  .hero-actions {
+    margin-top: 2.5rem; display: flex; gap: 1rem; align-items: center;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+  .btn-primary {
+    background: var(--orange); color: var(--white);
+    text-decoration: none; padding: 1rem 2.2rem;
+    font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase;
+    transition: all 0.2s;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  }
+  .btn-primary:hover { background: var(--orange-dim); transform: translateY(-2px); }
+  .btn-ghost {
+    color: var(--white); text-decoration: none;
+    font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase;
+    display: flex; align-items: center; gap: 0.5rem;
+    border-bottom: 1px solid rgba(255,255,255,0.2);
+    padding-bottom: 2px; transition: border-color 0.2s;
+  }
+  .btn-ghost:hover { border-color: var(--orange); color: var(--orange); }
+
+  .hero-right {
+    position: relative; z-index: 2;
+    display: flex; justify-content: center; align-items: center;
+  }
+  .hero-wheel {
+    width: 420px; height: 420px;
+    position: relative;
+    animation: spin 30s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hero-wheel svg { width: 100%; height: 100%; }
+  .hero-stats {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    animation: spin 30s linear infinite reverse;
+  }
+  .hero-stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3.5rem; color: var(--orange); line-height: 1;
+  }
+  .hero-stat-label {
+    font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--light);
+  }
+
+  .hero-scroll {
+    position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+    font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--mid);
+    animation: fadeUp 1s 0.6s ease both;
+  }
+  .scroll-line {
+    width: 1px; height: 40px; background: linear-gradient(to bottom, var(--mid), transparent);
+    animation: scrollPulse 2s ease-in-out infinite;
+  }
+  @keyframes scrollPulse { 0%,100%{opacity:0.3} 50%{opacity:1} }
+
+  /* SERVICES */
+  #services {
+    padding: 8rem 4rem;
+    position: relative;
+  }
+  .section-label {
+    font-size: 0.72rem; letter-spacing: 0.3em; text-transform: uppercase;
+    color: var(--orange); margin-bottom: 1rem;
+  }
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    line-height: 1; letter-spacing: 0.02em;
+    margin-bottom: 1rem;
+  }
+  .section-desc {
+    color: var(--light); font-weight: 300; font-size: 0.95rem;
+    max-width: 480px; line-height: 1.7; margin-bottom: 4rem;
+  }
+
+  .services-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1px;
+    border: 1px solid rgba(255,255,255,0.07);
+  }
+  .service-card {
+    background: var(--steel);
+    padding: 2.5rem;
+    border-right: 1px solid rgba(255,255,255,0.05);
+    position: relative; overflow: hidden;
+    transition: background 0.3s;
+  }
+  .service-card::before {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+    background: var(--orange);
+    transform: scaleX(0); transform-origin: left;
+    transition: transform 0.3s;
+  }
+  .service-card:hover { background: #1e1e1e; }
+  .service-card:hover::before { transform: scaleX(1); }
+  .service-icon {
+    font-size: 2rem; margin-bottom: 1.5rem;
+    display: block;
+  }
+  .service-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem; letter-spacing: 0.05em;
+    margin-bottom: 0.5rem;
+  }
+  .service-desc {
+    font-size: 0.85rem; color: var(--light); line-height: 1.7;
+    font-weight: 300; margin-bottom: 1.5rem;
+  }
+  .service-items { list-style: none; margin-bottom: 1.5rem; }
+  .service-items li {
+    font-size: 0.8rem; color: var(--mid);
+    padding: 0.3rem 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+    display: flex; justify-content: space-between;
+  }
+  .service-items li:last-child { border-bottom: none; }
+  .service-price {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem; color: var(--orange);
+  }
+  .service-price span { font-size: 0.85rem; font-family: 'DM Sans', sans-serif; color: var(--mid); }
+
+  /* GALLERY */
+  #gallery {
+    padding: 6rem 4rem;
+    background: #0d0d0d;
+  }
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    grid-template-rows: repeat(2, 220px);
+    gap: 8px;
+    margin-top: 3rem;
+  }
+  .gallery-item {
+    overflow: hidden; position: relative;
+    background: var(--steel);
+    cursor: none;
+  }
+  .gallery-item:nth-child(1) { grid-column: span 5; grid-row: span 2; }
+  .gallery-item:nth-child(2) { grid-column: span 4; }
+  .gallery-item:nth-child(3) { grid-column: span 3; }
+  .gallery-item:nth-child(4) { grid-column: span 3; }
+  .gallery-item:nth-child(5) { grid-column: span 4; }
+  .gallery-item img {
+    width: 100%; height: 100%; object-fit: cover;
+    transition: transform 0.5s, filter 0.3s;
+    filter: saturate(0.7) brightness(0.85);
+  }
+  .gallery-item:hover img { transform: scale(1.06); filter: saturate(1) brightness(1); }
+  .gallery-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.6), transparent);
+    display: flex; align-items: flex-end; padding: 1.2rem;
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .gallery-item:hover .gallery-overlay { opacity: 1; }
+  .gallery-overlay span {
+    font-size: 0.75rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--white);
+  }
+  /* Placeholder colored backgrounds for gallery */
+  .gallery-item:nth-child(1) { background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%); }
+  .gallery-item:nth-child(2) { background: linear-gradient(135deg, #1c1008 0%, #2a1a0a 100%); }
+  .gallery-item:nth-child(3) { background: linear-gradient(135deg, #0a1020 0%, #1a2030 100%); }
+  .gallery-item:nth-child(4) { background: linear-gradient(135deg, #150808 0%, #250e0e 100%); }
+  .gallery-item:nth-child(5) { background: linear-gradient(135deg, #0c150a 0%, #1a2510 100%); }
+  .gallery-placeholder {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 3rem; opacity: 0.15;
+  }
+
+  /* BOOKING */
+  #booking {
+    padding: 8rem 4rem;
+    display: grid; grid-template-columns: 1fr 1.2fr; gap: 6rem;
+    align-items: start;
+  }
+  .booking-info h2 { margin-bottom: 1rem; }
+  .booking-info p { color: var(--light); font-weight: 300; line-height: 1.8; margin-bottom: 2rem; }
+  .booking-features { list-style: none; }
+  .booking-features li {
+    display: flex; align-items: center; gap: 1rem;
+    padding: 1rem 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: 0.9rem; color: var(--light);
+  }
+  .booking-features li .icon { color: var(--orange); font-size: 1.1rem; }
+
+  .booking-form {
+    background: var(--steel);
+    padding: 3rem;
+    position: relative;
+    border-top: 2px solid var(--orange);
+  }
+  .form-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem; margin-bottom: 2rem; letter-spacing: 0.05em;
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .form-group { margin-bottom: 1.2rem; }
+  .form-group label {
+    display: block; font-size: 0.72rem; letter-spacing: 0.15em;
+    text-transform: uppercase; color: var(--light); margin-bottom: 0.5rem;
+  }
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    width: 100%; background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--white); padding: 0.85rem 1rem;
+    font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+    outline: none; transition: border-color 0.2s;
+    cursor: none;
+  }
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus { border-color: var(--orange); }
+  .form-group select { appearance: none; }
+  .form-group select option { background: var(--steel); }
+  .form-group textarea { resize: vertical; min-height: 100px; }
+  .btn-submit {
+    width: 100%; background: var(--orange); color: var(--white);
+    border: none; padding: 1.1rem;
+    font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    cursor: none; margin-top: 0.5rem;
+    transition: background 0.2s, transform 0.2s;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  }
+  .btn-submit:hover { background: var(--orange-dim); transform: translateY(-2px); }
+  .form-success {
+    display: none; text-align: center; padding: 2rem;
+    background: rgba(255,87,34,0.1); border: 1px solid rgba(255,87,34,0.3);
+    margin-top: 1rem;
+  }
+  .form-success.show { display: block; }
+
+  /* ABOUT */
+  #about {
+    padding: 8rem 4rem;
+    background: #0d0d0d;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6rem; align-items: center;
+  }
+  .about-visual {
+    position: relative; height: 500px;
+  }
+  .about-box {
+    position: absolute;
+    background: var(--steel); border: 1px solid rgba(255,255,255,0.06);
+  }
+  .about-box-main {
+    inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 6rem;
+  }
+  .about-box-accent {
+    bottom: -20px; right: -20px;
+    width: 180px; height: 100px;
+    background: var(--orange);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 2;
+  }
+  .about-accent-num {
+    font-family: 'Bebas Neue', sans-serif; font-size: 3rem; color: var(--white);
+    line-height: 1;
+  }
+  .about-accent-label {
+    font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: rgba(255,255,255,0.8);
+  }
+  .about-content p {
+    color: var(--light); font-weight: 300; line-height: 1.8;
+    margin-bottom: 1.5rem; font-size: 0.95rem;
+  }
+  .team-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 2rem; }
+  .team-card {
+    background: var(--steel); padding: 1.2rem; text-align: center;
+    border-bottom: 2px solid transparent; transition: border-color 0.2s;
+  }
+  .team-card:hover { border-color: var(--orange); }
+  .team-avatar {
+    width: 60px; height: 60px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--orange), var(--orange-dim));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem; margin: 0 auto 0.8rem;
+  }
+  .team-name { font-size: 0.85rem; font-weight: 500; }
+  .team-role { font-size: 0.7rem; color: var(--light); letter-spacing: 0.1em; text-transform: uppercase; }
+
+  /* CONTACT */
+  #contact {
+    padding: 8rem 4rem;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6rem;
+  }
+  .contact-detail {
+    display: flex; align-items: flex-start; gap: 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+  .contact-icon {
+    width: 48px; height: 48px; flex-shrink: 0;
+    background: var(--steel); display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem; border-left: 2px solid var(--orange);
+  }
+  .contact-label {
+    font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--orange); margin-bottom: 0.4rem;
+  }
+  .contact-value { font-size: 0.95rem; color: var(--light); font-weight: 300; }
+  .map-placeholder {
+    background: var(--steel);
+    height: 350px;
+    display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .map-placeholder::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(255,255,255,0.03) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(255,255,255,0.03) 40px);
+  }
+  .map-pin {
+    position: relative; z-index: 2; text-align: center;
+  }
+  .map-pin span { font-size: 3rem; display: block; }
+  .map-pin p { font-size: 0.8rem; color: var(--light); margin-top: 0.5rem; letter-spacing: 0.1em; }
+
+  /* FOOTER */
+  footer {
+    background: #050505;
+    padding: 3rem 4rem;
+    display: flex; align-items: center; justify-content: space-between;
+    border-top: 1px solid rgba(255,255,255,0.05);
+  }
+  .footer-logo {
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; letter-spacing: 0.1em;
+  }
+  .footer-logo span { color: var(--orange); }
+  .footer-copy { font-size: 0.8rem; color: var(--mid); }
+  .footer-links { display: flex; gap: 2rem; }
+  .footer-links a {
+    font-size: 0.75rem; color: var(--mid); text-decoration: none;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  .footer-links a:hover { color: var(--orange); }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .reveal {
+    opacity: 0; transform: translateY(30px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible { opacity: 1; transform: none; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--black); }
+  ::-webkit-scrollbar-thumb { background: var(--orange); }
+
+  @media (max-width: 900px) {
+    nav { padding: 1.2rem 1.5rem; }
+    .nav-links { display: none; }
+    #hero { grid-template-columns: 1fr; padding: 8rem 1.5rem 4rem; }
+    .hero-right { display: none; }
+    #services { padding: 5rem 1.5rem; }
+    #gallery { padding: 4rem 1.5rem; }
+    .gallery-grid { grid-template-rows: repeat(3, 160px); }
+    .gallery-item:nth-child(1) { grid-column: span 12; grid-row: span 1; }
+    .gallery-item:nth-child(2) { grid-column: span 6; }
+    .gallery-item:nth-child(3) { grid-column: span 6; }
+    .gallery-item:nth-child(4) { grid-column: span 6; }
+    .gallery-item:nth-child(5) { grid-column: span 6; }
+    #booking { grid-template-columns: 1fr; padding: 5rem 1.5rem; gap: 3rem; }
+    #about { grid-template-columns: 1fr; padding: 5rem 1.5rem; gap: 3rem; }
+    .about-visual { height: 250px; }
+    #contact { grid-template-columns: 1fr; padding: 5rem 1.5rem; gap: 3rem; }
+    .form-row { grid-template-columns: 1fr; }
+    footer { flex-direction: column; gap: 1.5rem; text-align: center; padding: 2rem 1.5rem; }
+    body { cursor: auto; }
+    .cursor { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#hero" class="nav-logo">Velo<span>Forge</span></a>
+  <ul class="nav-links">
+    <li><a href="#services">Services</a></li>
+    <li><a href="#gallery">Gallery</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <a href="#booking" class="nav-cta">Book Now</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-left">
+    <div class="hero-badge">Professional Bike Service</div>
+    <h1 class="hero-title">
+      We Keep<br>
+      <span>Wheels</span>
+      Turning.
+    </h1>
+    <p class="hero-sub">Expert maintenance for every type of bike — from road racers to mountain bruisers. Fast turnaround, precision work.</p>
+    <div class="hero-actions">
+      <a href="#booking" class="btn-primary">Book a Service</a>
+      <a href="#services" class="btn-ghost">View Services →</a>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="hero-wheel">
+      <svg viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="200" cy="200" r="190" stroke="rgba(255,255,255,0.06)" stroke-width="1.5"/>
+        <circle cx="200" cy="200" r="155" stroke="rgba(255,87,34,0.15)" stroke-width="1"/>
+        <circle cx="200" cy="200" r="120" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+        <circle cx="200" cy="200" r="20" fill="rgba(255,87,34,0.8)"/>
+        <!-- Spokes -->
+        <line x1="200" y1="200" x2="200" y2="15" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+        <line x1="200" y1="200" x2="200" y2="385" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+        <line x1="200" y1="200" x2="15" y2="200" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+        <line x1="200" y1="200" x2="385" y2="200" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+        <line x1="200" y1="200" x2="65" y2="65" stroke="rgba(255,87,34,0.3)" stroke-width="1.5"/>
+        <line x1="200" y1="200" x2="335" y2="335" stroke="rgba(255,87,34,0.3)" stroke-width="1.5"/>
+        <line x1="200" y1="200" x2="335" y2="65" stroke="rgba(255,87,34,0.3)" stroke-width="1.5"/>
+        <line x1="200" y1="200" x2="65" y2="335" stroke="rgba(255,87,34,0.3)" stroke-width="1.5"/>
+        <!-- Outer rim ticks -->
+        <line x1="200" y1="10" x2="200" y2="30" stroke="rgba(255,87,34,0.6)" stroke-width="2"/>
+        <line x1="200" y1="370" x2="200" y2="390" stroke="rgba(255,87,34,0.6)" stroke-width="2"/>
+        <line x1="10" y1="200" x2="30" y2="200" stroke="rgba(255,87,34,0.6)" stroke-width="2"/>
+        <line x1="370" y1="200" x2="390" y2="200" stroke="rgba(255,87,34,0.6)" stroke-width="2"/>
+        <circle cx="200" cy="200" r="190" stroke="rgba(255,87,34,0.4)" stroke-width="2" stroke-dasharray="8 4"/>
+      </svg>
+      <div class="hero-stats">
+        <div class="hero-stat-num">500+</div>
+        <div class="hero-stat-label">Bikes Serviced</div>
+      </div>
+    </div>
+  </div>
+  <div class="hero-scroll">
+    <div class="scroll-line"></div>
+    Scroll
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services">
+  <div class="reveal">
+    <p class="section-label">What We Offer</p>
+    <h2 class="section-title">Service Menu<br>& Pricing</h2>
+    <p class="section-desc">Every bike is different. We offer tailored packages for all makes, models, and riding styles.</p>
+  </div>
+  <div class="services-grid reveal">
+    <div class="service-card">
+      <span class="service-icon">🔧</span>
+      <div class="service-name">Basic Tune-Up</div>
+      <p class="service-desc">Perfect for bikes needing a quick refresh. Ideal before a season or after storage.</p>
+      <ul class="service-items">
+        <li><span>Gear & brake adjustment</span></li>
+        <li><span>Tire pressure check</span></li>
+        <li><span>Chain lube & clean</span></li>
+        <li><span>Safety inspection</span></li>
+      </ul>
+      <div class="service-price">$49 <span>/ session</span></div>
+    </div>
+    <div class="service-card">
+      <span class="service-icon">⚙️</span>
+      <div class="service-name">Full Service</div>
+      <p class="service-desc">Comprehensive overhaul covering all drivetrain and contact points.</p>
+      <ul class="service-items">
+        <li><span>Full drivetrain clean</span></li>
+        <li><span>Cable & housing check</span></li>
+        <li><span>Wheel true & tension</span></li>
+        <li><span>Bottom bracket check</span></li>
+      </ul>
+      <div class="service-price">$119 <span>/ session</span></div>
+    </div>
+    <div class="service-card">
+      <span class="service-icon">🚵</span>
+      <div class="service-name">MTB Specialist</div>
+      <p class="service-desc">Mountain-specific service covering suspension, dropper posts, and tubeless.</p>
+      <ul class="service-items">
+        <li><span>Fork service & setup</span></li>
+        <li><span>Dropper post bleed</span></li>
+        <li><span>Tubeless conversion</span></li>
+        <li><span>Brake bleed (hydraulic)</span></li>
+      </ul>
+      <div class="service-price">$179 <span>/ session</span></div>
+    </div>
+    <div class="service-card">
+      <span class="service-icon">⚡</span>
+      <div class="service-name">E-Bike Service</div>
+      <p class="service-desc">Specialist e-bike diagnostics and maintenance for all major motor systems.</p>
+      <ul class="service-items">
+        <li><span>Motor system diagnostic</span></li>
+        <li><span>Battery health check</span></li>
+        <li><span>Firmware update</span></li>
+        <li><span>Full mechanical service</span></li>
+      </ul>
+      <div class="service-price">$149 <span>/ session</span></div>
+    </div>
+    <div class="service-card">
+      <span class="service-icon">🏁</span>
+      <div class="service-name">Race Prep</div>
+      <p class="service-desc">Pre-event setup optimised for performance. We get you dialled in.</p>
+      <ul class="service-items">
+        <li><span>Race-day geometry fit</span></li>
+        <li><span>Drivetrain optimise</span></li>
+        <li><span>Weight audit</span></li>
+        <li><span>Tyre selection & setup</span></li>
+      </ul>
+      <div class="service-price">$89 <span>/ session</span></div>
+    </div>
+    <div class="service-card">
+      <span class="service-icon">🛠️</span>
+      <div class="service-name">Custom Build</div>
+      <p class="service-desc">From frameset to finished bike. We build it exactly the way you want.</p>
+      <ul class="service-items">
+        <li><span>Component sourcing</span></li>
+        <li><span>Full frame assembly</span></li>
+        <li><span>Cable routing</span></li>
+        <li><span>Fit & final setup</span></li>
+      </ul>
+      <div class="service-price">$POA <span>/ build</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- GALLERY -->
+<section id="gallery">
+  <div class="reveal">
+    <p class="section-label">The Workshop</p>
+    <h2 class="section-title">Built Different,<br>Serviced Right</h2>
+  </div>
+  <div class="gallery-grid reveal">
+    <div class="gallery-item">
+      <div class="gallery-placeholder">🚲</div>
+      <div class="gallery-overlay"><span>Workshop Floor</span></div>
+    </div>
+    <div class="gallery-item">
+      <div class="gallery-placeholder">🔩</div>
+      <div class="gallery-overlay"><span>Precision Tools</span></div>
+    </div>
+    <div class="gallery-item">
+      <div class="gallery-placeholder">🏔️</div>
+      <div class="gallery-overlay"><span>MTB Build</span></div>
+    </div>
+    <div class="gallery-item">
+      <div class="gallery-placeholder">⚡</div>
+      <div class="gallery-overlay"><span>E-Bike Diagnostics</span></div>
+    </div>
+    <div class="gallery-item">
+      <div class="gallery-placeholder">🏁</div>
+      <div class="gallery-overlay"><span>Race Ready</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- BOOKING -->
+<section id="booking">
+  <div class="booking-info reveal">
+    <p class="section-label">Make a Reservation</p>
+    <h2 class="section-title">Book Your<br>Service</h2>
+    <p>Drop your bike off or we can arrange collection. We'll diagnose, service, and have it back to you running like new.</p>
+    <ul class="booking-features">
+      <li><span class="icon">✓</span> Same-week appointments available</li>
+      <li><span class="icon">✓</span> Free diagnostic with all bookings</li>
+      <li><span class="icon">✓</span> No fix, no fee guarantee</li>
+      <li><span class="icon">✓</span> Collection & delivery available</li>
+      <li><span class="icon">✓</span> Parts warranty included</li>
+    </ul>
+  </div>
+  <div class="booking-form reveal">
+    <div class="form-title">Reserve Your Slot</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>First Name</label>
+        <input type="text" id="fname" placeholder="Alex">
+      </div>
+      <div class="form-group">
+        <label>Last Name</label>
+        <input type="text" id="lname" placeholder="Smith">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="email" placeholder="alex@email.com">
+      </div>
+      <div class="form-group">
+        <label>Phone</label>
+        <input type="tel" id="phone" placeholder="+1 234 567 8900">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Service Type</label>
+      <select id="service">
+        <option value="">Select a service...</option>
+        <option>Basic Tune-Up — $49</option>
+        <option>Full Service — $119</option>
+        <option>MTB Specialist — $179</option>
+        <option>E-Bike Service — $149</option>
+        <option>Race Prep — $89</option>
+        <option>Custom Build — POA</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Bike Type</label>
+        <select id="biketype">
+          <option value="">Select type...</option>
+          <option>Road</option>
+          <option>Mountain (MTB)</option>
+          <option>Gravel / CX</option>
+          <option>BMX</option>
+          <option>Electric (e-Bike)</option>
+          <option>Hybrid / City</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Preferred Date</label>
+        <input type="date" id="date">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Notes / Issues</label>
+      <textarea id="notes" placeholder="Describe any specific issues or requests..."></textarea>
+    </div>
+    <button class="btn-submit" onclick="submitBooking()">Confirm Booking →</button>
+    <div class="form-success" id="formSuccess">
+      ✅ Booking confirmed! We'll be in touch within 24 hours.
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about-visual reveal">
+    <div class="about-box about-box-main">🚴</div>
+    <div class="about-box about-box-accent">
+      <div class="about-accent-num">12+</div>
+      <div class="about-accent-label">Years Open</div>
+    </div>
+  </div>
+  <div class="about-content reveal">
+    <p class="section-label">Our Story</p>
+    <h2 class="section-title">Riders Who<br>Fix Bikes</h2>
+    <p>VeloForge was founded by a group of passionate cyclists who were tired of shops that didn't ride. Every mechanic here is an active rider — we know what your bike needs because we ride the same trails and roads.</p>
+    <p>From beginner commuter bikes to high-end race machines, we treat every bike as if it were our own. Fast, honest, and precise — that's the VeloForge promise.</p>
+    <div class="team-grid">
+      <div class="team-card">
+        <div class="team-avatar">👨‍🔧</div>
+        <div class="team-name">Marco R.</div>
+        <div class="team-role">Head Mechanic</div>
+      </div>
+      <div class="team-card">
+        <div class="team-avatar">👩‍🔧</div>
+        <div class="team-name">Sam K.</div>
+        <div class="team-role">MTB Specialist</div>
+      </div>
+      <div class="team-card">
+        <div class="team-avatar">🧑‍🔧</div>
+        <div class="team-name">Jess T.</div>
+        <div class="team-role">E-Bike Tech</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="reveal">
+    <p class="section-label">Find Us</p>
+    <h2 class="section-title">Get In<br>Touch</h2>
+    <br>
+    <div class="contact-detail">
+      <div class="contact-icon">📍</div>
+      <div>
+        <div class="contact-label">Address</div>
+        <div class="contact-value">42 Chain Drive, Cycleton<br>CA 90210, United States</div>
+      </div>
+    </div>
+    <div class="contact-detail">
+      <div class="contact-icon">📞</div>
+      <div>
+        <div class="contact-label">Phone</div>
+        <div class="contact-value">+1 (555) 234-5678</div>
+      </div>
+    </div>
+    <div class="contact-detail">
+      <div class="contact-icon">✉️</div>
+      <div>
+        <div class="contact-label">Email</div>
+        <div class="contact-value">hello@veloforge.com</div>
+      </div>
+    </div>
+    <div class="contact-detail">
+      <div class="contact-icon">🕐</div>
+      <div>
+        <div class="contact-label">Opening Hours</div>
+        <div class="contact-value">Mon–Fri: 8am – 6pm<br>Sat: 9am – 4pm · Sun: Closed</div>
+      </div>
+    </div>
+  </div>
+  <div class="reveal">
+    <div class="map-placeholder">
+      <div class="map-pin">
+        <span>📍</span>
+        <p>42 Chain Drive, Cycleton</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">Velo<span>Forge</span></div>
+  <div class="footer-copy">© 2025 VeloForge Bike Service. All rights reserved.</div>
+  <div class="footer-links">
+    <a href="#services">Services</a>
+    <a href="#booking">Book</a>
+    <a href="#contact">Contact</a>
+  </div>
+</footer>
+
+<script>
+  // Custom cursor
+  const cursor = document.getElementById('cursor');
+  document.addEventListener('mousemove', e => {
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top = e.clientY + 'px';
+  });
+  document.querySelectorAll('a, button, input, select, textarea, .service-card, .gallery-item').forEach(el => {
+    el.addEventListener('mouseenter', () => cursor.classList.add('expand'));
+    el.addEventListener('mouseleave', () => cursor.classList.remove('expand'));
+  });
+
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        setTimeout(() => e.target.classList.add('visible'), i * 80);
+      }
+    });
+  }, { threshold: 0.1 });
+  reveals.forEach(el => observer.observe(el));
+
+  // Booking form
+  function submitBooking() {
+    const fname = document.getElementById('fname').value;
+    const email = document.getElementById('email').value;
+    const service = document.getElementById('service').value;
+    const date = document.getElementById('date').value;
+    if (!fname || !email || !service || !date) {
+      alert('Please fill in at least your name, email, service type, and preferred date.');
+      return;
+    }
+    document.getElementById('formSuccess').classList.add('show');
+    document.querySelector('.btn-submit').disabled = true;
+    document.querySelector('.btn-submit').textContent = '✓ Booking Received';
+    document.querySelector('.btn-submit').style.background = '#2a7a2a';
+  }
+
+  // Set min date for booking to today
+  const dateInput = document.getElementById('date');
+  const today = new Date().toISOString().split('T')[0];
+  dateInput.setAttribute('min', today);
+</script>
+</body>
+</html>
